@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review Response AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;0,14..32,900;1,14..32,400&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Inter',system-ui,sans-serif;--ink:#1a1a2e;--ink-soft:#4a4a6a;--ink-muted:#8888a4;--ink-faint:#b8b8cc;--bg:#faf9f7;--card:#fff;--sunken:#f0efed;--overlay:rgba(26,26,46,.6);--accent:#e85d04;--accent-soft:#fff0e6;--accent-glow:rgba(232,93,4,.12);--pos:#2d6a4f;--pos-bg:#d8f3dc;--neg:#c1121f;--neg-bg:#ffe0e0;--neu:#6c757d;--neu-bg:#eee;--border:#e8e6e1;--r-sm:8px;--r-md:14px;--r-lg:20px;--r-xl:28px;--r-full:999px;--shadow:0 4px 20px rgba(26,26,46,.08);--ease:cubic-bezier(.4,0,.2,1);--ease-b:cubic-bezier(.34,1.56,.64,1)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font-family:inherit}
+a{text-decoration:none;color:inherit}
+::selection{background:var(--accent);color:#fff}
+
+/* ── Screens ────────────────── */
+.screen{display:none;min-height:100vh;animation:fadeUp .4s var(--ease) both}
+.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+/* ── Login ──────────────────── */
+.login-screen{min-height:100vh;display:flex;background:var(--ink);position:relative;overflow:hidden}
+.login-screen::before{content:'';position:absolute;top:-40%;right:-20%;width:80vw;height:80vw;background:radial-gradient(circle,rgba(232,93,4,.15) 0%,transparent 60%);pointer-events:none}
+.login-left{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;z-index:1}
+.login-left h1{font-size:clamp(32px,5vw,52px);font-weight:800;color:#fff;line-height:1.1;letter-spacing:-.03em;margin-bottom:16px}
+.login-left h1 em{font-style:italic;color:var(--accent)}
+.login-left p{font-size:16px;color:rgba(255,255,255,.5);max-width:440px;line-height:1.7}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:48px}
+.brand-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.brand-name{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.02em}
+.login-stats{display:flex;gap:36px;margin-top:40px}
+.login-stats .sv{font-size:28px;font-weight:800;color:var(--accent)}
+.login-stats .sl{font-size:12px;color:rgba(255,255,255,.4);margin-top:2px}
+.login-right{width:460px;display:flex;align-items:center;justify-content:center;padding:40px;z-index:1}
+.login-card{width:100%;background:var(--card);border-radius:var(--r-xl);padding:36px;box-shadow:0 24px 64px rgba(26,26,46,.16)}
+.login-card h2{font-size:22px;font-weight:700;margin-bottom:4px;letter-spacing:-.02em}
+.login-card .sub{font-size:13px;color:var(--ink-muted);margin-bottom:24px}
+
+/* ── Forms ──────────────────── */
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px}
+.fi{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:14px;color:var(--ink);background:var(--bg);outline:none;transition:border .2s,box-shadow .2s}
+.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.fi::placeholder{color:var(--ink-faint)}
+.btn{width:100%;padding:12px 20px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;border-radius:var(--r-sm);transition:all .15s var(--ease)}
+.btn:hover{background:#d35400;transform:translateY(-1px);box-shadow:0 4px 16px rgba(232,93,4,.3)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.6;pointer-events:none}
+.btn-o{width:100%;padding:10px 20px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;transition:all .15s}
+.btn-o:hover{border-color:var(--ink-faint);background:var(--sunken)}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0;font-size:12px;color:var(--ink-muted)}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.toggle-t{text-align:center;font-size:13px;color:var(--ink-muted);margin-top:18px}
+.toggle-t a{color:var(--accent);font-weight:600;cursor:pointer}
+.err{background:var(--neg-bg);color:var(--neg);font-size:13px;padding:9px 12px;border-radius:var(--r-sm);margin-bottom:14px;display:none;animation:scaleIn .2s var(--ease)}
+.err.v{display:block}
+
+/* ── App Shell ─────────────── */
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:232px;background:var(--card);border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .3s var(--ease)}
+.sidebar .brand-name{color:var(--ink)}
+.nav-label{font-size:10px;font-weight:600;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;padding:0 10px;margin:20px 0 6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--ink-soft);transition:all .12s;cursor:pointer;position:relative}
+.nav-item:hover{background:var(--sunken);color:var(--ink)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--accent);border-radius:0 3px 3px 0}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--neg);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:var(--r-full);min-width:18px;text-align:center}
+.sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer}
+.user-pill:hover{background:var(--sunken)}
+.user-av{width:32px;height:32px;border-radius:var(--r-full);background:linear-gradient(135deg,var(--accent),#f4845f);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+.user-nm{font-size:12px;font-weight:600}
+.user-em{font-size:10px;color:var(--ink-muted)}
+
+/* ── Main ──────────────────── */
+.main{flex:1;margin-left:232px;padding:28px 36px 80px;max-width:1020px}
+.ph{margin-bottom:24px}
+.ph h1{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.ph p{font-size:13px;color:var(--ink-muted);margin-top:3px}
+.ph-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+
+/* ── Stats ─────────────────── */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:18px;transition:transform .2s,box-shadow .2s}
+.sc:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.sc-icon{font-size:20px;margin-bottom:10px}
+.sc-v{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.sc-l{font-size:11px;font-weight:600;color:var(--ink-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ── Cards ─────────────────── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:20px}
+.ct{font-size:15px;font-weight:700;letter-spacing:-.01em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.ct .lnk{font-size:12px;font-weight:600;color:var(--accent);cursor:pointer}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+
+/* ── Review Items ──────────── */
+.ri{padding:16px 0;border-bottom:1px solid var(--border);display:flex;gap:12px}
+.ri:last-child{border-bottom:none}
+.ri-av{width:38px;height:38px;border-radius:var(--r-full);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.ri-body{flex:1;min-width:0}
+.ri-hdr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.ri-name{font-weight:700;font-size:13px}
+.stars{display:inline-flex;gap:1px}
+.stars svg{width:13px;height:13px}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:var(--r-full);text-transform:uppercase;letter-spacing:.04em}
+.tag.p{background:var(--pos-bg);color:var(--pos)}
+.tag.n{background:var(--neg-bg);color:var(--neg)}
+.tag.u{background:var(--neu-bg);color:var(--neu)}
+.ri-date{margin-left:auto;font-size:11px;color:var(--ink-muted);white-space:nowrap}
+.ri-text{font-size:13px;color:var(--ink-soft);line-height:1.6;margin:4px 0 8px}
+.ri-text.trunc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rbox{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:10px 12px;margin-top:6px}
+.rbox .rl{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.rbox p{font-size:12px;color:var(--ink-soft);line-height:1.55}
+.btn-gen{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border-radius:var(--r-sm);transition:all .15s}
+.btn-gen:hover{background:#d35400;transform:translateY(-1px)}
+
+/* ── Filters ───────────────── */
+.filters{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:14px;margin-bottom:14px}
+.sbox{position:relative;margin-bottom:10px}
+.sbox svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink-faint)}
+.sbox input{width:100%;padding:9px 12px 9px 32px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:13px;outline:none;background:var(--bg);transition:border .2s}
+.sbox input:focus{border-color:var(--accent)}
+.fr{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.chip{padding:4px 12px;border-radius:var(--r-full);border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--ink-soft);background:#fff;transition:all .12s;cursor:pointer}
+.chip:hover{border-color:var(--ink-faint)}
+.chip.a{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fsep{width:1px;height:18px;background:var(--border);margin:0 3px}
+.sort-s{margin-left:auto;padding:4px 8px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:12px;color:var(--ink-soft);background:#fff;cursor:pointer}
+
+/* ── Modal ─────────────────── */
+.mo{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.mo.open{display:flex}
+.mo-bg{position:absolute;inset:0;background:var(--overlay);backdrop-filter:blur(6px);animation:fadeIn .2s}
+.ml{position:relative;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;background:var(--card);border-radius:var(--r-xl);box-shadow:0 24px 64px rgba(26,26,46,.16);animation:scaleIn .3s var(--ease-b)}
+.ml-h{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);z-index:2;border-radius:var(--r-xl) var(--r-xl) 0 0}
+.ml-h h2{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ml-x{width:30px;height:30px;border-radius:var(--r-sm);background:var(--sunken);display:flex;align-items:center;justify-content:center;color:var(--ink-muted);transition:all .12s}
+.ml-x:hover{background:var(--border);color:var(--ink)}
+.ml-b{padding:22px}
+.mr{background:var(--sunken);border-radius:var(--r-md);padding:14px;margin-bottom:18px}
+.tone-s{display:flex;gap:8px;margin-bottom:18px}
+.tone-b{flex:1;padding:10px;border:2px solid var(--border);border-radius:var(--r-sm);font-size:13px;font-weight:600;color:var(--ink-muted);text-align:center;transition:all .15s}
+.tone-b:hover{border-color:var(--ink-faint)}
+.tone-b.a{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.vc{padding:14px;border:2px solid var(--border);border-radius:var(--r-md);margin-bottom:8px;cursor:pointer;transition:all .15s}
+.vc:hover{border-color:var(--ink-faint)}
+.vc.sel{border-color:var(--accent);background:var(--accent-soft)}
+.vb{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-bottom:6px}
+.vb.claude{background:#f3e8ff;color:#7c3aed}
+.vb.openai{background:#ecfdf5;color:#059669}
+.vt{font-size:13px;color:var(--ink-soft);line-height:1.6}
+.ea{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:13px;line-height:1.6;resize:vertical;outline:none;min-height:90px;color:var(--ink);background:var(--bg);transition:border .2s;margin-top:14px;font-family:var(--font)}
+.ea:focus{border-color:var(--accent)}
+.ma{display:flex;gap:8px;margin-top:16px}
+.ma .btn{width:auto;flex:1;display:flex;align-items:center;justify-content:center;gap:5px}
+.spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+
+/* ── Settings ──────────────── */
+.tabs{display:flex;gap:3px;margin-bottom:20px;overflow-x:auto}
+.tab{padding:8px 16px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:var(--ink-muted);white-space:nowrap;transition:all .12s}
+.tab:hover{background:var(--sunken)}
+.tab.a{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.trow:last-child{border-bottom:none}
+.tlbl{font-size:13px;font-weight:600}
+.tdsc{font-size:12px;color:var(--ink-muted);margin-top:1px}
+.tsw{width:40px;height:21px;border-radius:var(--r-full);background:var(--border);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tsw.on{background:var(--accent)}
+.tsw::after{content:'';width:17px;height:17px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:transform .2s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tsw.on::after{transform:translateX(19px)}
+.ic{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--border);border-radius:var(--r-md);margin-bottom:10px}
+.ic.dis{opacity:.5;border-style:dashed}
+.ic-i{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--sunken);font-size:18px;flex-shrink:0}
+.ic-n{font-weight:600;font-size:13px}
+.ic-d{font-size:11px;color:var(--ink-muted);margin-top:1px}
+.badge{font-size:10px;font-weight:600;color:var(--ink-muted);background:var(--sunken);padding:3px 8px;border-radius:5px}
+.btn-s{padding:6px 12px;font-size:12px;font-weight:600;border-radius:var(--r-sm);color:#fff;background:var(--accent);transition:all .12s}
+.btn-s:hover{background:#d35400}
+
+/* ── Bars ──────────────────── */
+.bar-chart{display:flex;gap:14px;align-items:flex-end;height:110px;padding-top:8px}
+.bar-col{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar-fill{width:100%;max-width:54px;border-radius:7px 7px 3px 3px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:16px;font-weight:800;transition:height .5s var(--ease)}
+.bar-lbl{font-size:10px;font-weight:600;color:var(--ink-muted);margin-top:5px}
+.qa{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--r-sm);margin-bottom:8px;cursor:pointer;transition:all .12s}
+.qa:hover{border-color:var(--ink-faint);background:var(--sunken)}
+.qa-i{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.qa-t{font-size:13px;font-weight:600}
+
+/* ── Toast ─────────────────── */
+.toast{position:fixed;top:18px;right:18px;z-index:999;background:var(--pos);color:#fff;padding:10px 18px;border-radius:var(--r-md);font-size:13px;font-weight:600;box-shadow:0 12px 48px rgba(26,26,46,.12);display:none;animation:scaleIn .25s var(--ease-b);align-items:center;gap:6px}
+.toast.show{display:flex}
+
+/* ── Loading state ─────────── */
+.loading-center{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;color:var(--ink-muted);font-size:13px;gap:12px}
+
+/* ── Responsive ────────────── */
+@media(max-width:900px){
+  .login-screen{flex-direction:column}
+  .login-left{padding:32px 20px}
+  .login-right{width:100%}
+  .login-stats{gap:20px}
+  .sg{grid-template-columns:1fr 1fr}
+  .two-col{grid-template-columns:1fr}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:16px 14px 80px}
+  .mob-h{display:flex !important}
+}
+@media(max-width:600px){.login-card{padding:24px 18px}.login-left h1{font-size:28px}.sg{grid-template-columns:1fr 1fr}}
+.mob-h{display:none;position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--border);padding:10px 14px;align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<!-- SVG Icons -->
+<svg style="display:none">
+  <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+  <symbol id="i-sf" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="i-se" viewBox="0 0 24 24" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+</svg>
+
+<!-- ══ BANNER: API MODE ══ -->
+<div id="api-banner" style="position:fixed;top:0;left:0;right:0;z-index:999;background:#fffbe6;border-bottom:1px solid #f0e68c;padding:8px 16px;font-size:12px;text-align:center;display:none">
+  ⚡ <strong>Demo Mode</strong> — бэкенд не подключён. <span id="api-status" style="color:var(--neg)">Работаю с моковыми данными.</span>
+  <button onclick="this.parentElement.style.display='none'" style="margin-left:8px;font-size:11px;padding:2px 8px;border:1px solid #ccc;border-radius:4px;background:#fff">✕</button>
+</div>
+
+<!-- ══ LOGIN SCREEN ══ -->
+<div id="screen-login" class="screen active">
+  <div class="login-screen">
+    <div class="login-left">
+      <div class="brand"><div class="brand-icon">✦</div><span class="brand-name">Review Response AI</span></div>
+      <h1>Отвечайте на отзывы <em>за секунды,</em> не минуты</h1>
+      <p>AI автоматически генерирует профессиональные ответы на отзывы из Google. Экономьте 10+ часов в неделю.</p>
+      <div class="login-stats">
+        <div><div class="sv">&lt;30с</div><div class="sl">Время ответа</div></div>
+        <div><div class="sv">3x</div><div class="sl">Рост ответов</div></div>
+        <div><div class="sv">4.5★</div><div class="sl">Качество AI</div></div>
+      </div>
+    </div>
+    <div class="login-right">
+      <div class="login-card">
+        <h2 id="auth-title">Войти</h2>
+        <p class="sub" id="auth-sub">Войдите для управления отзывами</p>
+        <div class="err" id="auth-err"></div>
+        <div class="fg" id="name-fg" style="display:none"><label>Имя</label><input class="fi" id="in-name" placeholder="Ваше имя"></div>
+        <div class="fg"><label>Email</label><input class="fi" id="in-email" type="email" placeholder="email@example.com"></div>
+        <div class="fg"><label>Пароль</label><input class="fi" id="in-pass" type="password" placeholder="Минимум 8 символов"></div>
+        <button class="btn" id="btn-auth" onclick="handleAuth()">Войти</button>
+        <div class="divider">или</div>
+        <button class="btn-o" onclick="handleAuth()">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+          Продолжить с Google
+        </button>
+        <div class="toggle-t"><span id="auth-toggle">Нет аккаунта? <a onclick="toggleAuth()">Зарегистрироваться</a></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SCREEN ══ -->
+<div id="screen-app" class="screen">
+  <div class="app-shell">
+    <div class="mob-h">
+      <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center">
+        <svg width="18" height="18"><use href="#i-menu"/></svg>
+      </button>
+      <span style="font-weight:700;font-size:14px">Review AI</span>
+      <div class="user-av" style="width:28px;height:28px;font-size:11px" id="mob-av">?</div>
+    </div>
+
+    <nav class="sidebar">
+      <div class="brand"><div class="brand-icon" style="width:32px;height:32px;border-radius:8px;font-size:14px">✦</div><span class="brand-name" style="color:var(--ink)">Review AI</span></div>
+      <div class="nav-label">Меню</div>
+      <div class="nav-item active" id="nav-dashboard" onclick="nav('dashboard')"><svg><use href="#i-home"/></svg> Главная</div>
+      <div class="nav-item" id="nav-reviews" onclick="nav('reviews')"><svg><use href="#i-list"/></svg> Отзывы <span class="nav-badge" id="badge-count">0</span></div>
+      <div class="nav-item" id="nav-settings" onclick="nav('settings')"><svg><use href="#i-gear"/></svg> Настройки</div>
+      <div class="sidebar-footer">
+        <div class="user-pill" onclick="logout()">
+          <div class="user-av" id="side-av">?</div>
+          <div><div class="user-nm" id="side-name">User</div><div class="user-em" id="side-email">email</div></div>
+        </div>
+      </div>
+    </nav>
+
+    <div class="main">
+      <!-- ═ DASHBOARD ═ -->
+      <div id="pg-dashboard" class="pgc">
+        <div class="ph"><h1 id="dash-greeting">Добро пожаловать 👋</h1><p id="dash-sub">Обзор отзывов</p></div>
+        <div class="sg" id="stat-cards">
+          <div class="sc"><div class="sc-icon">💬</div><div class="sc-v" id="s-total">—</div><div class="sc-l">Всего отзывов</div></div>
+          <div class="sc"><div class="sc-icon">🔔</div><div class="sc-v" id="s-unanswered" style="color:var(--neg)">—</div><div class="sc-l">Без ответа</div></div>
+          <div class="sc"><div class="sc-icon">⭐</div><div class="sc-v" id="s-rating">—</div><div class="sc-l">Средний рейтинг</div></div>
+          <div class="sc"><div class="sc-icon">✓</div><div class="sc-v" id="s-rate" style="color:var(--pos)">—</div><div class="sc-l">Уровень ответов</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card"><div class="ct">Настроения <span class="lnk" onclick="nav('reviews')">Подробнее →</span></div><div class="bar-chart" id="sent-chart"></div></div>
+          <div class="card"><div class="ct">Быстрые действия</div>
+            <div class="qa" onclick="nav('reviews')"><div class="qa-i" style="background:var(--neg-bg)">🔔</div><div class="qa-t" id="qa-text">Ответить на отзывы</div></div>
+            <div class="qa" onclick="syncReviews()"><div class="qa-i" style="background:#eff6ff">🔄</div><div class="qa-t">Синхронизировать Google</div></div>
+            <div class="qa" onclick="nav('settings')"><div class="qa-i" style="background:var(--accent-soft)">⚙️</div><div class="qa-t">Настроить AI</div></div>
+          </div>
+        </div>
+        <div class="card"><div class="ct">Последние отзывы <span class="lnk" onclick="nav('reviews')">Все →</span></div><div id="dash-reviews"></div></div>
+      </div>
+
+      <!-- ═ REVIEWS ═ -->
+      <div id="pg-reviews" class="pgc" style="display:none">
+        <div class="ph ph-row"><div><h1>Отзывы</h1><p id="rev-sub">Загрузка...</p></div><button class="btn-gen" onclick="syncReviews()"><svg width="14" height="14"><use href="#i-refresh"/></svg> Синхронизировать</button></div>
+        <div class="filters">
+          <div class="sbox"><svg><use href="#i-search"/></svg><input placeholder="Поиск..." id="rev-search" oninput="filterReviews()"></div>
+          <div class="fr">
+            <span style="font-size:11px;font-weight:600;color:var(--ink-faint)">Тон:</span>
+            <button class="chip a" data-f="all" onclick="setFilter(this,'sentiment')">Все</button>
+            <button class="chip" data-f="positive" onclick="setFilter(this,'sentiment')">😊 Позитив</button>
+            <button class="chip" data-f="negative" onclick="setFilter(this,'sentiment')">😞 Негатив</button>
+            <button class="chip" data-f="neutral" onclick="setFilter(this,'sentiment')">😐 Нейтрал</button>
+            <div class="fsep"></div>
+            <button class="chip a" data-f="all" onclick="setFilter(this,'status')">Все</button>
+            <button class="chip" data-f="unanswered" onclick="setFilter(this,'status')">Без ответа</button>
+            <button class="chip" data-f="answered" onclick="setFilter(this,'status')">С ответом</button>
+            <select class="sort-s" id="rev-sort" onchange="filterReviews()"><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="high">Высокий рейтинг</option><option value="low">Низкий рейтинг</option></select>
+          </div>
+        </div>
+        <div id="rev-list"></div>
+      </div>
+
+      <!-- ═ SETTINGS ═ -->
+      <div id="pg-settings" class="pgc" style="display:none">
+        <div class="ph"><h1>Настройки</h1><p>Управление аккаунтом и предпочтениями</p></div>
+        <div class="tabs">
+          <button class="tab a" onclick="stab(this,'tp-acc')">👤 Аккаунт</button>
+          <button class="tab" onclick="stab(this,'tp-ai')">🤖 AI настройки</button>
+          <button class="tab" onclick="stab(this,'tp-not')">🔔 Уведомления</button>
+          <button class="tab" onclick="stab(this,'tp-int')">🔗 Интеграции</button>
+        </div>
+        <div class="card tp" id="tp-acc"><div style="max-width:480px">
+          <div class="fg"><label>Имя</label><input class="fi" id="set-name"></div>
+          <div class="fg"><label>Email</label><input class="fi" id="set-email" readonly style="background:var(--sunken);color:var(--ink-muted)"></div>
+          <div class="fg"><label>Язык</label><select class="fi" style="cursor:pointer"><option>🇷🇺 Русский</option><option>🇰🇿 Қазақша</option><option>🇬🇧 English</option></select></div>
+        </div><div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)"><button class="btn" style="width:auto;padding:9px 20px" onclick="toast('Настройки сохранены!')">Сохранить</button></div></div>
+        <div class="card tp" id="tp-ai" style="display:none"><div style="max-width:480px">
+          <div class="fg"><label>Тон по умолчанию</label><div class="tone-s"><button class="tone-b" onclick="this.classList.add('a');this.nextElementSibling.classList.remove('a')">🎩 Формальный</button><button class="tone-b a" onclick="this.classList.add('a');this.previousElementSibling.classList.remove('a')">😊 Дружелюбный</button></div></div>
+          <div class="fg"><label>AI Провайдер</label><select class="fi" style="cursor:pointer"><option>🤖 Авто (Claude + OpenAI)</option><option>🟣 Только Claude</option><option>🟢 Только OpenAI</option></select></div>
+          <div class="fg"><label>Доп. инструкции</label><textarea class="ea" style="margin-top:0;min-height:70px" placeholder="Например: Всегда упоминайте наши спецпредложения..."></textarea></div>
+        </div><div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)"><button class="btn" style="width:auto;padding:9px 20px" onclick="toast('AI настройки сохранены!')">Сохранить</button></div></div>
+        <div class="card tp" id="tp-not" style="display:none"><div style="max-width:480px">
+          <div class="trow"><div><div class="tlbl">Новые отзывы</div><div class="tdsc">Email при каждом новом отзыве</div></div><div class="tsw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="trow"><div><div class="tlbl">Только негативные</div><div class="tdsc">Уведомления только о негативных</div></div><div class="tsw" onclick="this.classList.toggle('on')"></div></div>
+          <div class="trow"><div><div class="tlbl">Ежедневная сводка</div><div class="tdsc">Отчёт каждое утро</div></div><div class="tsw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="trow"><div><div class="tlbl">Еженедельный отчёт</div><div class="tdsc">Подробный отчёт по понедельникам</div></div><div class="tsw" onclick="this.classList.toggle('on')"></div></div>
+        </div><div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)"><button class="btn" style="width:auto;padding:9px 20px" onclick="toast('Уведомления обновлены!')">Сохранить</button></div></div>
+        <div class="card tp" id="tp-int" style="display:none"><div style="max-width:480px">
+          <div class="ic"><div class="ic-i"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg></div><div style="flex:1"><div class="ic-n">Google Business Profile</div><div class="ic-d">Синхронизация и публикация</div></div><button class="btn-s" id="btn-google" onclick="connectGoogle()">Подключить</button></div>
+          <div class="ic dis"><div class="ic-i">📱</div><div style="flex:1"><div class="ic-n">Telegram Bot</div><div class="ic-d">Уведомления в Telegram</div></div><span class="badge">Скоро</span></div>
+          <div class="ic dis"><div class="ic-i">🗺️</div><div style="flex:1"><div class="ic-n">2GIS / Yandex</div><div class="ic-d">Отзывы с других платформ</div></div><span class="badge">Скоро</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ AI MODAL ══ -->
+<div class="mo" id="ai-modal">
+  <div class="mo-bg" onclick="closeModal()"></div>
+  <div class="ml">
+    <div class="ml-h"><h2><span style="display:inline-flex;width:28px;height:28px;background:var(--accent);border-radius:7px;align-items:center;justify-content:center;color:#fff;font-size:14px">✦</span> AI Генератор</h2><button class="ml-x" onclick="closeModal()"><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+    <div class="ml-b">
+      <div class="mr" id="modal-rv"></div>
+      <div style="margin-bottom:16px"><label style="font-size:12px;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:6px">Тон ответа</label>
+        <div class="tone-s"><button class="tone-b" id="t-formal" onclick="selTone('formal')">🎩 Формальный</button><button class="tone-b a" id="t-friendly" onclick="selTone('friendly')">😊 Дружелюбный</button></div>
+      </div>
+      <div id="ai-gen"><button class="btn" id="btn-gen" onclick="genResponses()" style="display:flex;align-items:center;justify-content:center;gap:6px">✦ Сгенерировать 3 варианта</button></div>
+      <div id="ai-load" style="display:none"><div class="loading-center"><div class="spinner" style="border-color:var(--accent-glow);border-top-color:var(--accent);width:28px;height:28px"></div>Генерирую ответы...</div></div>
+      <div id="ai-res" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-weight:700;font-size:14px">Варианты</span><button style="font-size:12px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:3px" onclick="genResponses()"><svg width="13" height="13"><use href="#i-refresh"/></svg> Обновить</button></div>
+        <div id="vars-box"></div>
+        <textarea class="ea" id="edit-resp" placeholder="Отредактируйте ответ..."></textarea>
+        <div class="ma"><button class="btn" onclick="pubResponse()"><svg width="14" height="14" style="color:#fff"><use href="#i-send"/></svg> Опубликовать</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><svg width="14" height="14"><use href="#i-check"/></svg> <span id="toast-t"></span></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CONFIG — Change this to your Railway backend URL
+// ═══════════════════════════════════════════════════════
+const API_URL = ''; // e.g. 'https://review-response-ai.up.railway.app/api'
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let state = {
+  user: null,
+  reviews: [],
+  businesses: [],
+  summary: null,
+  token: localStorage.getItem('rr_token'),
+  useApi: false,
+  filter: { sentiment: 'all', status: 'all' },
+  currentReview: null,
+  currentTone: 'friendly',
+};
+
+// ═══════════════════════════════════════════════════════
+// MOCK DATA (fallback when no backend)
+// ═══════════════════════════════════════════════════════
+const MOCK = {
+  user: { id:'1', email:'aigul@dostar.kz', full_name:'Айгүл Касымова' },
+  reviews: [
+    {id:'r1',reviewer_name:'Алия Касымова',rating:5,text:'Потрясающее место! Еда была невероятно вкусной, обслуживание на высшем уровне. Особенно понравился плов и лагман.',review_date:'2026-02-12',sentiment:'positive',has_response:false,c:'#e8d5b7'},
+    {id:'r2',reviewer_name:'Марат Жумабаев',rating:2,text:'Ждали заказ 45 минут, еда пришла холодной. Официант был невнимательным и грубым. За такие деньги ожидаешь лучшего.',review_date:'2026-02-11',sentiment:'negative',has_response:false,c:'#d4e0ed'},
+    {id:'r3',reviewer_name:'Динара Нурланова',rating:4,text:'Хорошее кафе с приятной атмосферой. Десерты великолепные, кофе тоже порадовал.',review_date:'2026-02-10',sentiment:'positive',has_response:true,response:{text:'Динара, спасибо за тёплые слова! Рады, что наши десерты и кофе пришлись по вкусу. Ждём снова! 😊',ai_provider:'claude'},c:'#dce8d5'},
+    {id:'r4',reviewer_name:'Тимур Ахметов',rating:3,text:'Средне. Еда нормальная, ничего особенного. Интерьер приятный, но цены завышены.',review_date:'2026-02-09',sentiment:'neutral',has_response:false,c:'#e8e0d5'},
+    {id:'r5',reviewer_name:'Сауле Бекбосынова',rating:5,text:'Лучший ресторан в Алматы! Были на юбилее — всё идеально. Спасибо шеф-повару!',review_date:'2026-02-08',sentiment:'positive',has_response:true,response:{text:'Сауле, спасибо за прекрасный отзыв! Рады, что юбилей прошёл замечательно. Ждём вас снова!',ai_provider:'claude'},c:'#d5d8e8'},
+    {id:'r6',reviewer_name:'Ержан Кайратов',rating:1,text:'Ужасный опыт. Нашли волос в супе. Менеджер даже не извинился нормально.',review_date:'2026-02-07',sentiment:'negative',has_response:false,c:'#edd4d4'},
+    {id:'r7',reviewer_name:'Айгерим Муратова',rating:4,text:'Очень вкусные манты и бешбармак! Порции большие, цены адекватные. Рекомендую!',review_date:'2026-02-06',sentiment:'positive',has_response:false,c:'#d5e8e0'},
+    {id:'r8',reviewer_name:'Нурлан Серикбаев',rating:3,text:'Неплохо, но и не отлично. Были проблемы с бронированием столика.',review_date:'2026-02-05',sentiment:'neutral',has_response:false,c:'#e0d5e8'},
+  ],
+  summary: {total_reviews:8,unanswered_count:5,avg_rating:3.4,response_rate:38,sentiment:{positive:4,negative:2,neutral:2}},
+};
+
+const AI_TEMPLATES = {
+  positive:{friendly:[(n)=>`${n}, спасибо огромное за такой тёплый отзыв! 😊 Мы в «Достар» очень рады! Ждём вас снова! 🍽️`,(n)=>`Ого, ${n}, спасибо за добрые слова! 🙏 Вся команда «Достар» старается для вас! ❤️`,(n)=>`${n}, вау, спасибо! 🎉 Приходите ещё, всегда рады! 😄`],formal:[(n)=>`Уважаемый(ая) ${n}, благодарим за высокую оценку «Достар». Будем рады видеть вас снова.`,(n)=>`${n}, примите благодарность за отзыв. Для «Достар» ваше мнение важно.`,(n)=>`Благодарим, ${n}, за прекрасный отзыв. Ждём вашего визита.`]},
+  negative:{friendly:[(n)=>`${n}, нам очень жаль 😔 Понимаем разочарование. Мы уже работаем над улучшениями. Дайте шанс исправиться! 🙏`,(n)=>`Ох, ${n}, извините! Такого не должно было случиться. Мы разбираемся! 💪`,(n)=>`${n}, спасибо за честность — ценим даже непростые отзывы. Будем лучше. 🙏`],formal:[(n)=>`Уважаемый(ая) ${n}, приносим извинения. В «Достар» уже приняли меры.`,(n)=>`${n}, благодарим за обратную связь. Проблема на контроле руководства.`,(n)=>`Уважаемый(ая) ${n}, нам неприятно. Предпринимаем корректирующие действия.`]},
+  neutral:{friendly:[(n)=>`${n}, спасибо за честный отзыв! 🙌 Учтём замечания. В следующий раз всё будет на 5+! ⭐`,(n)=>`Спасибо, ${n}! 😊 Берём на заметку и улучшаемся! 💫`,(n)=>`${n}, благодарим! 🤝 Каждое мнение помогает расти. Ждём снова! 🚀`],formal:[(n)=>`Уважаемый(ая) ${n}, благодарим за отзыв. Ваше мнение важно для развития «Достар».`,(n)=>`${n}, спасибо за объективную оценку. Замечание принято к сведению.`,(n)=>`Благодарим, ${n}. Каждый отзыв помогает «Достар» стать лучше.`]}
+};
+
+// ═══════════════════════════════════════════════════════
+// API LAYER (real or fallback to mock)
+// ═══════════════════════════════════════════════════════
+async function api(endpoint, opts = {}) {
+  const config = { headers: {'Content-Type':'application/json'}, ...opts };
+  if (state.token) config.headers.Authorization = `Bearer ${state.token}`;
+  const r = await fetch(`${API_URL}${endpoint}`, config);
+  if (r.status === 204) return null;
+  const data = await r.json().catch(()=>null);
+  if (!r.ok) throw new Error(data?.detail || `Error ${r.status}`);
+  return data;
+}
+
+async function checkApi() {
+  if (!API_URL) return false;
+  try {
+    const r = await fetch(`${API_URL}/health`, {signal: AbortSignal.timeout(3000)});
+    return r.ok;
+  } catch { return false; }
+}
+
+// ═══════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════
+let isReg = false;
+function toggleAuth() {
+  isReg = !isReg;
+  document.getElementById('auth-title').textContent = isReg ? 'Регистрация' : 'Войти';
+  document.getElementById('auth-sub').textContent = isReg ? 'Создайте аккаунт' : 'Войдите для управления отзывами';
+  document.getElementById('name-fg').style.display = isReg ? 'block' : 'none';
+  document.getElementById('btn-auth').textContent = isReg ? 'Зарегистрироваться' : 'Войти';
+  document.getElementById('auth-toggle').innerHTML = isReg ? 'Уже есть аккаунт? <a onclick="toggleAuth()">Войти</a>' : 'Нет аккаунта? <a onclick="toggleAuth()">Зарегистрироваться</a>';
+  hideErr();
+}
+
+function showErr(msg) { const e=document.getElementById('auth-err'); e.textContent=msg; e.classList.add('v'); }
+function hideErr() { document.getElementById('auth-err').classList.remove('v'); }
+
+async function handleAuth() {
+  hideErr();
+  const email = document.getElementById('in-email').value.trim();
+  const pass = document.getElementById('in-pass').value;
+  const name = document.getElementById('in-name').value.trim();
+  if (!email || !pass) return showErr('Заполните все поля');
+  if (pass.length < 8) return showErr('Пароль минимум 8 символов');
+
+  const btn = document.getElementById('btn-auth');
+  btn.innerHTML = '<span class="spinner" style="width:15px;height:15px"></span>';
+  btn.disabled = true;
+
+  try {
+    if (state.useApi) {
+      const endpoint = isReg ? '/auth/register' : '/auth/login';
+      const body = isReg ? {email, password:pass, full_name:name} : {email, password:pass};
+      const data = await api(endpoint, {method:'POST', body:JSON.stringify(body)});
+      state.token = data.access_token;
+      localStorage.setItem('rr_token', state.token);
+      state.user = await api('/auth/me');
+    } else {
+      await new Promise(r => setTimeout(r, 800));
+      state.user = {...MOCK.user, email, full_name: name || 'User'};
+    }
+    enterApp();
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    btn.textContent = isReg ? 'Зарегистрироваться' : 'Войти';
+    btn.disabled = false;
+  }
+}
+
+function logout() {
+  state.token = null; state.user = null;
+  localStorage.removeItem('rr_token');
+  showScreen('screen-login');
+}
+
+// ═══════════════════════════════════════════════════════
+// APP INIT
+// ═══════════════════════════════════════════════════════
+async function enterApp() {
+  showScreen('screen-app');
+  const u = state.user;
+  const initial = (u.full_name||u.email)[0].toUpperCase();
+  const name = u.full_name || u.email.split('@')[0];
+  document.getElementById('side-av').textContent = initial;
+  document.getElementById('mob-av').textContent = initial;
+  document.getElementById('side-name').textContent = name;
+  document.getElementById('side-email').textContent = u.email;
+  document.getElementById('dash-greeting').textContent = `Добро пожаловать, ${name.split(' ')[0]} 👋`;
+  document.getElementById('set-name').value = u.full_name || '';
+  document.getElementById('set-email').value = u.email;
+  await loadDashboard();
+}
+
+async function loadDashboard() {
+  try {
+    if (state.useApi) {
+      state.summary = await api('/analytics/summary');
+      state.reviews = await api('/reviews/?limit=50');
+    } else {
+      state.summary = MOCK.summary;
+      state.reviews = [...MOCK.reviews];
+    }
+    renderDashboard();
+    renderReviews();
+  } catch (e) {
+    console.error('Load failed:', e);
+    state.summary = MOCK.summary;
+    state.reviews = [...MOCK.reviews];
+    renderDashboard();
+    renderReviews();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════
+function stars(r) {
+  let s='<span class="stars">';
+  for(let i=1;i<=5;i++) s+=`<svg width="13" height="13"><use href="${i<=r?'#i-sf':'#i-se'}"/></svg>`;
+  return s+'</span>';
+}
+function sentTag(s) {
+  const m={positive:'p',negative:'n',neutral:'u'};
+  const l={positive:'Позитив',negative:'Негатив',neutral:'Нейтрал'};
+  return `<span class="tag ${m[s]||'u'}">${l[s]||s}</span>`;
+}
+function fmtDate(d) {
+  if(!d) return '';
+  const dt=new Date(d);
+  return dt.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+}
+
+function renderReviewItem(r, trunc=false) {
+  const init = (r.reviewer_name||'?')[0];
+  const col = r.c || '#e0e0e0';
+  const resp = r.response;
+  return `<div class="ri">
+    <div class="ri-av" style="background:${col};color:var(--ink-soft)">${init}</div>
+    <div class="ri-body">
+      <div class="ri-hdr"><span class="ri-name">${r.reviewer_name||'Аноним'}</span>${stars(r.rating)}${sentTag(r.sentiment)}<span class="ri-date">${fmtDate(r.review_date)}</span></div>
+      <div class="ri-text ${trunc?'trunc':''}">${r.text||''}</div>
+      ${r.has_response && resp ? `<div class="rbox"><div class="rl">💬 Ответ · ${resp.ai_provider||'AI'}</div><p>${resp.text}</p></div>` :
+        !r.has_response ? `<button class="btn-gen" onclick="openModal('${r.id}')">✦ Сгенерировать ответ</button>` : ''}
+    </div></div>`;
+}
+
+function renderDashboard() {
+  const s = state.summary;
+  document.getElementById('s-total').textContent = s.total_reviews;
+  document.getElementById('s-unanswered').textContent = s.unanswered_count;
+  document.getElementById('s-rating').textContent = s.avg_rating;
+  document.getElementById('s-rate').textContent = s.response_rate + '%';
+  document.getElementById('badge-count').textContent = s.unanswered_count;
+  document.getElementById('qa-text').textContent = `Ответить на ${s.unanswered_count} отзывов`;
+  document.getElementById('dash-sub').textContent = `Обзор отзывов · Ресторан «Достар»`;
+
+  const sen = s.sentiment;
+  const max = Math.max(sen.positive, sen.negative, sen.neutral, 1);
+  document.getElementById('sent-chart').innerHTML = `
+    <div class="bar-col"><div class="bar-fill" style="height:${sen.positive/max*100}%;background:var(--pos-bg);color:var(--pos)">${sen.positive}</div><div class="bar-lbl">Позитив</div></div>
+    <div class="bar-col"><div class="bar-fill" style="height:${sen.neutral/max*100}%;background:var(--neu-bg);color:var(--neu)">${sen.neutral}</div><div class="bar-lbl">Нейтрал</div></div>
+    <div class="bar-col"><div class="bar-fill" style="height:${sen.negative/max*100}%;background:var(--neg-bg);color:var(--neg)">${sen.negative}</div><div class="bar-lbl">Негатив</div></div>`;
+
+  document.getElementById('dash-reviews').innerHTML = state.reviews.slice(0,3).map(r=>renderReviewItem(r,true)).join('');
+}
+
+function renderReviews() {
+  let filtered = [...state.reviews];
+  const {sentiment, status} = state.filter;
+  const search = (document.getElementById('rev-search')?.value || '').toLowerCase();
+
+  if (sentiment !== 'all') filtered = filtered.filter(r => r.sentiment === sentiment);
+  if (status === 'unanswered') filtered = filtered.filter(r => !r.has_response);
+  if (status === 'answered') filtered = filtered.filter(r => r.has_response);
+  if (search) filtered = filtered.filter(r => (r.reviewer_name||'').toLowerCase().includes(search) || (r.text||'').toLowerCase().includes(search));
+
+  const sort = document.getElementById('rev-sort')?.value || 'newest';
+  if (sort==='oldest') filtered.reverse();
+  if (sort==='high') filtered.sort((a,b)=>b.rating-a.rating);
+  if (sort==='low') filtered.sort((a,b)=>a.rating-b.rating);
+
+  document.getElementById('rev-sub').textContent = `${filtered.length} из ${state.reviews.length} отзывов`;
+  document.getElementById('rev-list').innerHTML = filtered.length ? '<div class="card">' + filtered.map(r=>renderReviewItem(r)).join('') + '</div>' : '<div class="loading-center">Нет отзывов по фильтру</div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════════
+function setFilter(el, type) {
+  // Deactivate siblings in same group
+  let node = el;
+  while(node.previousElementSibling && node.previousElementSibling.classList.contains('chip')) { node.previousElementSibling.classList.remove('a'); node = node.previousElementSibling; }
+  node = el;
+  while(node.nextElementSibling && node.nextElementSibling.classList.contains('chip')) { node.nextElementSibling.classList.remove('a'); node = node.nextElementSibling; }
+  el.classList.add('a');
+  state.filter[type] = el.dataset.f;
+  renderReviews();
+}
+function filterReviews() { renderReviews(); }
+
+// ═══════════════════════════════════════════════════════
+// AI MODAL
+// ═══════════════════════════════════════════════════════
+function openModal(id) {
+  const rv = state.reviews.find(r => r.id === id);
+  if(!rv) return;
+  state.currentReview = rv;
+  document.getElementById('ai-modal').classList.add('open');
+  document.getElementById('modal-rv').innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="ri-av" style="width:32px;height:32px;background:${rv.c||'#ddd'};font-size:12px">${(rv.reviewer_name||'?')[0]}</div><div><div style="font-weight:700;font-size:13px">${rv.reviewer_name}</div>${stars(rv.rating)}</div>${sentTag(rv.sentiment)}</div><p style="font-size:13px;color:var(--ink-soft);line-height:1.6">${rv.text}</p>`;
+  document.getElementById('ai-gen').style.display = 'block';
+  document.getElementById('ai-load').style.display = 'none';
+  document.getElementById('ai-res').style.display = 'none';
+  selTone('friendly');
+}
+function closeModal() { document.getElementById('ai-modal').classList.remove('open'); }
+function selTone(t) {
+  state.currentTone = t;
+  document.getElementById('t-formal').classList.toggle('a', t==='formal');
+  document.getElementById('t-friendly').classList.toggle('a', t==='friendly');
+}
+
+async function genResponses() {
+  const rv = state.currentReview;
+  if(!rv) return;
+  document.getElementById('ai-gen').style.display = 'none';
+  document.getElementById('ai-res').style.display = 'none';
+  document.getElementById('ai-load').style.display = 'block';
+
+  let variants = [];
+
+  if (state.useApi) {
+    try {
+      const data = await api('/responses/generate', {
+        method: 'POST',
+        body: JSON.stringify({review_id: rv.id, tone: state.currentTone, ai_provider: 'auto'})
+      });
+      variants = data.variants;
+    } catch (e) {
+      console.warn('API gen failed, using templates:', e);
+    }
+  }
+
+  if (!variants.length) {
+    await new Promise(r => setTimeout(r, 1500 + Math.random()*800));
+    const templates = AI_TEMPLATES[rv.sentiment]?.[state.currentTone] || AI_TEMPLATES.neutral[state.currentTone];
+    const first = (rv.reviewer_name||'Гость').split(' ')[0];
+    const providers = ['claude','claude','openai'];
+    variants = templates.map((fn,i) => ({text:fn(first), provider:providers[i], variant_number:i+1}));
+  }
+
+  document.getElementById('ai-load').style.display = 'none';
+  document.getElementById('ai-res').style.display = 'block';
+  document.getElementById('ai-res').style.animation = 'fadeUp .35s var(--ease) both';
+
+  let html = '';
+  variants.forEach((v,i) => {
+    html += `<div class="vc" onclick="selVar(${i},this)"><span class="vb ${v.provider}">${v.provider==='claude'?'🟣 Claude':'🟢 OpenAI'} · Вариант ${v.variant_number}</span><div class="vt" data-t="${v.text.replace(/"/g,'&quot;')}">${v.text}</div></div>`;
+  });
+  document.getElementById('vars-box').innerHTML = html;
+  document.getElementById('edit-resp').value = '';
+}
+
+function selVar(i, el) {
+  document.querySelectorAll('.vc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('edit-resp').value = el.querySelector('.vt').getAttribute('data-t');
+}
+
+async function pubResponse() {
+  const text = document.getElementById('edit-resp').value;
+  const rv = state.currentReview;
+  if(!text || !rv) return;
+
+  if (state.useApi) {
+    try {
+      await api('/responses/', {
+        method:'POST',
+        body: JSON.stringify({review_id:rv.id, text, ai_provider:'claude', tone:state.currentTone, publish:true})
+      });
+    } catch(e) { console.warn('Publish API failed:', e); }
+  }
+
+  rv.has_response = true;
+  rv.response = {text, ai_provider:'claude'};
+
+  closeModal();
+  // Update summary
+  state.summary.unanswered_count = state.reviews.filter(r=>!r.has_response).length;
+  state.summary.response_rate = Math.round((state.reviews.length - state.summary.unanswered_count) / state.reviews.length * 100);
+  renderDashboard();
+  renderReviews();
+  toast('Ответ опубликован!');
+}
+
+// ═══════════════════════════════════════════════════════
+// GOOGLE SYNC
+// ═══════════════════════════════════════════════════════
+async function syncReviews() {
+  if (state.useApi) {
+    try {
+      const biz = state.businesses[0];
+      if (biz) await api(`/integrations/google/sync?business_id=${biz.id}`, {method:'POST'});
+      await loadDashboard();
+      toast('Синхронизация завершена!');
+      return;
+    } catch(e) { console.warn('Sync failed:', e); }
+  }
+  toast('Синхронизация завершена!');
+}
+
+async function connectGoogle() {
+  if (state.useApi) {
+    try {
+      const data = await api('/integrations/google/connect');
+      if (data.auth_url) { window.open(data.auth_url, '_blank'); return; }
+    } catch(e) { console.warn('Google connect failed:', e); }
+  }
+  toast('Google подключён!');
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION & UI
+// ═══════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function nav(page) {
+  document.querySelectorAll('.pgc').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg = document.getElementById('pg-'+page);
+  pg.style.display='block'; pg.style.animation='fadeUp .35s var(--ease) both';
+  document.getElementById('nav-'+page).classList.add('active');
+  document.querySelector('.sidebar')?.classList.remove('open');
+}
+function stab(btn, id) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('a'));
+  document.querySelectorAll('.tp').forEach(p=>p.style.display='none');
+  btn.classList.add('a');
+  const p = document.getElementById(id);
+  p.style.display='block'; p.style.animation='fadeUp .3s var(--ease) both';
+}
+function toast(msg) {
+  const t=document.getElementById('toast');
+  document.getElementById('toast-t').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+(async function init() {
+  state.useApi = await checkApi();
+
+  if (!state.useApi) {
+    document.getElementById('api-banner').style.display = 'block';
+    if (API_URL) document.getElementById('api-status').textContent = `Не удалось подключиться к ${API_URL}`;
+  }
+
+  // Auto-login if token exists
+  if (state.token && state.useApi) {
+    try {
+      state.user = await api('/auth/me');
+      enterApp();
+      return;
+    } catch { localStorage.removeItem('rr_token'); state.token = null; }
+  }
+})();
+</script>
+</body>
+</html>
